@@ -1,0 +1,6 @@
+{
+  "name": "SnapDrop",
+  "description": "Batch import, optimize, and send custom GIF stickers from your Android gallery straight to Snapchat, with an installable PWA and downloadable Android Studio APK project.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
