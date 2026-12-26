@@ -171,6 +171,7 @@ export function buildAndroidApkProject(config: ApkConfig): ApkFileEntry[] {
 
     <application
         android:allowBackup="true"
+        android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
@@ -280,6 +281,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun formatFileSize(bytes: Long): String {
+    if (bytes <= 0L) return "Size unknown"
+    val kb = bytes / 1024.0
+    if (kb < 1024.0) return "\${kb.toInt()} KB"
+    val mb = kb / 1024.0
+    return String.format("%.1f MB", mb)
+}
+
 @Composable
 private fun SnapDropScreen(
     initialUris: List<Uri>,
@@ -287,7 +296,8 @@ private fun SnapDropScreen(
 ) {
     val context = LocalContext.current
     var queue by remember { mutableStateOf<List<StickerAsset>>(emptyList()) }
-    var statusText by remember { mutableStateOf("Pick one or more GIF stickers from your gallery.") }
+    var selectedUris by remember { mutableStateOf<Set<Uri>>(emptySet()) }
+    var statusText by remember { mutableStateOf("Pick one or more GIF stickers from your gallery (up to 50 MB each).") }
 
     LaunchedEffect(initialUris.size) {
         if (initialUris.isNotEmpty()) {
@@ -299,13 +309,18 @@ private fun SnapDropScreen(
     }
 
     val multiPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 25)
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 50)
     ) { uris ->
         if (uris.isNotEmpty()) {
             val assets = uris.map { StickerExporter.inspectUri(context, it) }
             queue = (assets + queue).distinctBy { it.uri }
             statusText = "\${queue.size} sticker(s) ready for Snapchat."
         }
+    }
+
+    val exportTargets = remember(queue, selectedUris) {
+        val checked = queue.filter { selectedUris.contains(it.uri) }
+        if (checked.isNotEmpty()) checked else queue
     }
 
     Scaffold(
@@ -323,26 +338,26 @@ private fun SnapDropScreen(
                             onClick = {
                                 val saved = StickerExporter.saveBatchToGallery(
                                     context = context,
-                                    assets = queue,
+                                    assets = exportTargets,
                                     folderName = "${folderName}"
                                 )
                                 statusText = "Saved \$saved sticker(s) to Pictures/${folderName}."
                             },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Save All")
+                            Text("Save (\${exportTargets.size})")
                         }
                         Button(
                             onClick = {
                                 StickerExporter.sendBatchToSnapchat(
                                     context = context,
-                                    assets = queue,
+                                    assets = exportTargets,
                                     openSnapchatDirectly = ${config.autoOpenSnapchat}
                                 )
                             },
-                            modifier = Modifier.weight(1.2f)
+                            modifier = Modifier.weight(1.3f)
                         ) {
-                            Text("Send to Snapchat", fontWeight = FontWeight.Bold)
+                            Text("Send (\${exportTargets.size})", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -354,7 +369,7 @@ private fun SnapDropScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = "${appName}",
@@ -377,13 +392,58 @@ private fun SnapDropScreen(
                 Text("Select GIF Stickers from Gallery", fontWeight = FontWeight.SemiBold)
             }
 
+            if (queue.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val allChecked = selectedUris.size == queue.size && queue.isNotEmpty()
+                    TextButton(
+                        onClick = {
+                            selectedUris = if (allChecked) emptySet() else queue.map { it.uri }.toSet()
+                        }
+                    ) {
+                        Text(if (allChecked) "Deselect All" else "Select All")
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (selectedUris.isNotEmpty()) {
+                            TextButton(
+                                onClick = {
+                                    val removedCount = selectedUris.size
+                                    queue = queue.filterNot { selectedUris.contains(it.uri) }
+                                    selectedUris = emptySet()
+                                    statusText = "Removed \$removedCount selected sticker(s)."
+                                }
+                            ) {
+                                Text(
+                                    "Remove Selected (\${selectedUris.size})",
+                                    color = Color(0xFFBE123C),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                        TextButton(
+                            onClick = {
+                                queue = emptyList()
+                                selectedUris = emptySet()
+                                statusText = "Cleared all stickers from queue."
+                            }
+                        ) {
+                            Text("Clear All", color = Color(0xFF5C5C57))
+                        }
+                    }
+                }
+            }
+
             if (queue.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Recommended size: under ${maxKb} KB per GIF",
+                        text = "Supports large GIF, WebP, and PNG files up to 50 MB each",
                         color = Color(0xFF5C5C57)
                     )
                 }
@@ -394,8 +454,17 @@ private fun SnapDropScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(queue, key = { it.uri.toString() }) { asset ->
+                        val isSelected = selectedUris.contains(asset.uri)
                         StickerCard(
                             asset = asset,
+                            isSelected = isSelected,
+                            onToggleSelect = {
+                                selectedUris = if (isSelected) {
+                                    selectedUris - asset.uri
+                                } else {
+                                    selectedUris + asset.uri
+                                }
+                            },
                             onSendOne = {
                                 StickerExporter.sendSingleToSnapchat(
                                     context = context,
@@ -403,7 +472,10 @@ private fun SnapDropScreen(
                                     openSnapchatDirectly = ${config.autoOpenSnapchat}
                                 )
                             },
-                            onRemove = { queue = queue.filterNot { it.uri == asset.uri } }
+                            onRemove = {
+                                queue = queue.filterNot { it.uri == asset.uri }
+                                selectedUris = selectedUris - asset.uri
+                            }
                         )
                     }
                 }
@@ -415,6 +487,8 @@ private fun SnapDropScreen(
 @Composable
 private fun StickerCard(
     asset: StickerAsset,
+    isSelected: Boolean,
+    onToggleSelect: () -> Unit,
     onSendOne: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -434,18 +508,25 @@ private fun StickerCard(
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            AsyncImage(
-                model = request,
-                contentDescription = asset.displayName,
-                modifier = Modifier.fillMaxWidth().height(110.dp)
-            )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = asset.displayName,
+                    modifier = Modifier.fillMaxWidth().height(110.dp)
+                )
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = { onToggleSelect() },
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
+            }
             Text(asset.displayName, maxLines = 1, fontWeight = FontWeight.SemiBold)
             Text(
-                "\${asset.sizeBytes / 1024} KB · \${if (asset.isWithinTarget) "Ready" else "Large"}",
+                "\${formatFileSize(asset.sizeBytes)} · \${if (asset.isWithinTarget) "Ready" else "Large"}",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (asset.isWithinTarget) Color(0xFF0F766E) else Color(0xFFB45309)
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onSendOne) { Text("Send") }
                 TextButton(onClick = onRemove) { Text("Remove") }
             }
@@ -496,7 +577,7 @@ object StickerExporter {
             displayName = name,
             mimeType = mime,
             sizeBytes = size,
-            isWithinTarget = size in 1..MAX_TARGET_BYTES
+            isWithinTarget = size <= MAX_TARGET_BYTES
         )
     }
 

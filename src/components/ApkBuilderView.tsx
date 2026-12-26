@@ -309,14 +309,15 @@ export function ApkBuilderView({
                   value={config.maxStickerSizeKb}
                   onChange={(e) =>
                     onChangeConfig({
-                      maxStickerSizeKb: Number(e.target.value) as 500 | 1000 | 2000,
+                      maxStickerSizeKb: Number(e.target.value) as 500 | 1000 | 2000 | 5000 | 10000,
                     })
                   }
                   className="w-full min-h-[40px] rounded-lg border border-line bg-canvas pl-2.5 pr-7 py-2 text-xs font-medium text-ink focus:border-ink focus:bg-surface focus:outline-none"
                 >
-                  <option value={500}>500 KB (Strict)</option>
-                  <option value={1000}>1,000 KB (Recommended)</option>
-                  <option value={2000}>2,000 KB (Relaxed)</option>
+                  <option value={1000}>1 MB (Strict)</option>
+                  <option value={2000}>2 MB (Balanced)</option>
+                  <option value={5000}>5 MB (Recommended)</option>
+                  <option value={10000}>10 MB (Large GIFs)</option>
                 </select>
               </div>
             </div>

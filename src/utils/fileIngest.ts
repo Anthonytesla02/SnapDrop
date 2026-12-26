@@ -1,10 +1,27 @@
 import { DEFAULT_STICKER_SETTINGS, type StickerRecord } from '../types';
 import { parseGifBytes } from './gifParser';
-import { bytesToDataUrl, isSupportedStickerMime } from './stickerRules';
+import { isSupportedStickerMime } from './stickerRules';
 
 export interface IngestResult {
   added: StickerRecord[];
   errors: string[];
+}
+
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB per file
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Could not convert file to data URL.'));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('File read failed.'));
+    reader.readAsDataURL(file);
+  });
 }
 
 function readImageDimensions(dataUrl: string): Promise<{ width: number; height: number }> {
@@ -41,13 +58,16 @@ export async function ingestStickerFiles(
       continue;
     }
 
-    if (file.size > 20 * 1024 * 1024) {
-      errors.push(`${file.name}: exceeds 20 MB browser limit.`);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      errors.push(`${file.name}: exceeds 50 MB per-file limit.`);
       continue;
     }
 
     try {
-      const buffer = await file.arrayBuffer();
+      const [buffer, dataUrl] = await Promise.all([
+        file.arrayBuffer(),
+        fileToDataUrl(file),
+      ]);
       const bytes = new Uint8Array(buffer);
       const mimeType =
         file.type ||
@@ -58,7 +78,6 @@ export async function ingestStickerFiles(
             : 'image/gif');
 
       const gifMeta = parseGifBytes(bytes);
-      const dataUrl = bytesToDataUrl(bytes, mimeType);
 
       let width = gifMeta.width;
       let height = gifMeta.height;

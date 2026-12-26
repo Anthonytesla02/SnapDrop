@@ -21,7 +21,7 @@ data class StickerAsset(
 
 object StickerExporter {
     private const val SNAPCHAT_PACKAGE = "com.snapchat.android"
-    private const val MAX_TARGET_BYTES = 1000L * 1024L
+    private const val MAX_TARGET_BYTES = 5000L * 1024L
 
     fun inspectUri(context: Context, uri: Uri): StickerAsset {
         var name = "sticker_${System.currentTimeMillis()}.gif"
@@ -40,7 +40,7 @@ object StickerExporter {
             displayName = name,
             mimeType = mime,
             sizeBytes = size,
-            isWithinTarget = size in 1..MAX_TARGET_BYTES
+            isWithinTarget = size <= MAX_TARGET_BYTES
         )
     }
 

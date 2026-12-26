@@ -1,9 +1,48 @@
 import { DEFAULT_APK_CONFIG, type ApkConfig, type StickerRecord } from '../types';
+import { idbLoadStickers, idbSaveStickers } from './indexedDbStorage';
 import { createSampleStickers } from './sampleStickers';
 
 const STICKERS_KEY = 'snapdrop.stickers.v1';
 const APK_CONFIG_KEY = 'snapdrop.apkConfig.v1';
 const INITIALIZED_KEY = 'snapdrop.initialized.v1';
+
+export async function loadStickersAsync(): Promise<StickerRecord[]> {
+  const fromIdb = await idbLoadStickers();
+  if (fromIdb && fromIdb.length > 0) {
+    return fromIdb;
+  }
+
+  const alreadyInit = (() => {
+    try {
+      return localStorage.getItem(INITIALIZED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  })();
+
+  if (!alreadyInit) {
+    const samples = createSampleStickers();
+    await idbSaveStickers(samples);
+    try {
+      localStorage.setItem(INITIALIZED_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    return samples;
+  }
+
+  if (fromIdb !== null) {
+    return fromIdb;
+  }
+
+  return loadStickers();
+}
+
+export async function saveStickersAsync(stickers: StickerRecord[]): Promise<boolean> {
+  const savedToIdb = await idbSaveStickers(stickers);
+  if (savedToIdb) return true;
+  return saveStickers(stickers);
+}
 
 export function loadStickers(): StickerRecord[] {
   try {
@@ -13,13 +52,6 @@ export function loadStickers(): StickerRecord[] {
       if (Array.isArray(parsed)) {
         return parsed as StickerRecord[];
       }
-    }
-    const alreadyInit = localStorage.getItem(INITIALIZED_KEY);
-    if (!alreadyInit) {
-      const samples = createSampleStickers();
-      saveStickers(samples);
-      localStorage.setItem(INITIALIZED_KEY, '1');
-      return samples;
     }
   } catch {
     // Fallback safely if storage is unavailable or corrupted

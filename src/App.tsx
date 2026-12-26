@@ -22,14 +22,15 @@ import { ingestStickerFiles } from './utils/fileIngest';
 import { createSampleStickers } from './utils/sampleStickers';
 import {
   loadApkConfig,
-  loadStickers,
+  loadStickersAsync,
   saveApkConfig,
-  saveStickers,
+  saveStickersAsync,
 } from './utils/stickerStorage';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('import');
-  const [stickers, setStickers] = useState<StickerRecord[]>(() => loadStickers());
+  const [stickers, setStickers] = useState<StickerRecord[]>([]);
+  const hasHydratedRef = useRef(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
@@ -49,10 +50,24 @@ export default function App() {
   );
 
   useEffect(() => {
-    const saved = saveStickers(stickers);
-    if (!saved) {
-      showToast('Browser storage is full. Export older stickers or remove unused ones.', 'info');
-    }
+    let active = true;
+    void loadStickersAsync().then((loaded) => {
+      if (!active) return;
+      hasHydratedRef.current = true;
+      setStickers(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasHydratedRef.current) return;
+    void saveStickersAsync(stickers).then((saved) => {
+      if (!saved) {
+        showToast('Device storage is full. Export older stickers or remove unused ones.', 'info');
+      }
+    });
   }, [stickers]);
 
   useEffect(() => {
@@ -135,6 +150,19 @@ export default function App() {
       prev.map((s) => (s.id === id ? { ...s, inQueue: false } : s))
     );
     setSelectedBatchIds((prev) => prev.filter((item) => item !== id));
+  };
+
+  const handleRemoveSelectedFromQueue = () => {
+    if (selectedBatchIds.length === 0) return;
+    const count = selectedBatchIds.length;
+    setStickers((prev) =>
+      prev.map((s) => (selectedBatchIds.includes(s.id) ? { ...s, inQueue: false } : s))
+    );
+    setSelectedBatchIds([]);
+    showToast(
+      `Removed ${count} selected sticker${count === 1 ? '' : 's'} from queue.`,
+      'info'
+    );
   };
 
   const handleClearQueue = () => {
@@ -269,6 +297,7 @@ export default function App() {
             onFilesDropped={(files) => void handleIngestFiles(files)}
             onUpdateSettings={handleUpdateSettings}
             onRemoveFromQueue={handleRemoveFromQueue}
+            onRemoveSelectedFromQueue={handleRemoveSelectedFromQueue}
             onClearQueue={handleClearQueue}
             onLoadSamples={handleLoadSamples}
             onExportSingle={(sticker) => void handleExportShare([sticker])}

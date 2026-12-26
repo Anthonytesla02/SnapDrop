@@ -5,8 +5,8 @@ import type {
   StickerRecord,
 } from '../types';
 
-export const SNAP_RECOMMENDED_MAX_BYTES = 1024 * 1024; // 1 MB
-export const SNAP_HARD_WARNING_BYTES = 5 * 1024 * 1024; // 5 MB
+export const SNAP_RECOMMENDED_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+export const SNAP_HARD_WARNING_BYTES = 25 * 1024 * 1024; // 25 MB
 export const SNAP_RECOMMENDED_MAX_DIM = 512;
 export const SNAP_RECOMMENDED_MAX_DURATION_MS = 8000;
 
@@ -71,14 +71,14 @@ export function evaluateStickerCompliance(sticker: {
     issues.push({
       code: 'file-size',
       severity: 'error',
-      message: `File is ${formatBytes(sticker.sizeBytes)} (over 5 MB)`,
-      recommendation: 'Export at 384px or 256px to keep Snapchat uploads fast and accepted.',
+      message: `File is ${formatBytes(sticker.sizeBytes)} (over 25 MB)`,
+      recommendation: 'Trim or compress this GIF so Snapchat uploads stay fast and reliable.',
     });
   } else if (sticker.sizeBytes > SNAP_RECOMMENDED_MAX_BYTES) {
     issues.push({
       code: 'file-size',
       severity: 'warning',
-      message: `File is ${formatBytes(sticker.sizeBytes)} (above 1 MB target)`,
+      message: `File is ${formatBytes(sticker.sizeBytes)} (above 5 MB target)`,
       recommendation: 'Lower target canvas size or reduce FPS for snappier sticker loading.',
     });
   }
@@ -219,19 +219,21 @@ export function validatePackageName(pkg: string): string | null {
 
 export function bytesToDataUrl(bytes: Uint8Array, mimeType: string): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  let output = '';
+  const chunks: string[] = [];
   const len = bytes.length;
   for (let i = 0; i < len; i += 3) {
     const a = bytes[i];
     const b = i + 1 < len ? bytes[i + 1] : 0;
     const c = i + 2 < len ? bytes[i + 2] : 0;
     const triple = (a << 16) | (b << 8) | c;
-    output += chars[(triple >> 18) & 0x3f];
-    output += chars[(triple >> 12) & 0x3f];
-    output += i + 1 < len ? chars[(triple >> 6) & 0x3f] : '=';
-    output += i + 2 < len ? chars[triple & 0x3f] : '=';
+    chunks.push(
+      chars[(triple >> 18) & 0x3f] +
+        chars[(triple >> 12) & 0x3f] +
+        (i + 1 < len ? chars[(triple >> 6) & 0x3f] : '=') +
+        (i + 2 < len ? chars[triple & 0x3f] : '=')
+    );
   }
-  return `data:${mimeType};base64,${output}`;
+  return `data:${mimeType};base64,${chunks.join('')}`;
 }
 
 export function dataUrlToBytes(dataUrl: string): Uint8Array {

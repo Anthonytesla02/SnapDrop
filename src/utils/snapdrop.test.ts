@@ -94,8 +94,8 @@ test('sample animated stickers are valid multi-frame transparent GIFs', () => {
 test('evaluateStickerCompliance distinguishes ready, warning, and error states', () => {
   const ready = evaluateStickerCompliance({
     mimeType: 'image/gif',
-    fileName: 'good.gif',
-    sizeBytes: 240 * 1024,
+    fileName: 'good-large.gif',
+    sizeBytes: 2.4 * 1024 * 1024,
     width: 384,
     height: 384,
     frameCount: 18,
@@ -107,7 +107,7 @@ test('evaluateStickerCompliance distinguishes ready, warning, and error states',
   const warning = evaluateStickerCompliance({
     mimeType: 'image/gif',
     fileName: 'big.gif',
-    sizeBytes: 1.5 * 1024 * 1024,
+    sizeBytes: 6.5 * 1024 * 1024,
     width: 800,
     height: 800,
     frameCount: 95,
@@ -119,7 +119,7 @@ test('evaluateStickerCompliance distinguishes ready, warning, and error states',
   const error = evaluateStickerCompliance({
     mimeType: 'application/pdf',
     fileName: 'bad.pdf',
-    sizeBytes: 6 * 1024 * 1024,
+    sizeBytes: 26 * 1024 * 1024,
     width: 512,
     height: 512,
     frameCount: 1,

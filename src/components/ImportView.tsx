@@ -39,6 +39,7 @@ interface ImportViewProps {
   onFilesDropped: (files: FileList) => void;
   onUpdateSettings: (id: string, patch: Partial<StickerSettings>) => void;
   onRemoveFromQueue: (id: string) => void;
+  onRemoveSelectedFromQueue: () => void;
   onClearQueue: () => void;
   onLoadSamples: () => void;
   onExportSingle: (sticker: StickerRecord) => void;
@@ -81,6 +82,7 @@ export function ImportView({
   onFilesDropped,
   onUpdateSettings,
   onRemoveFromQueue,
+  onRemoveSelectedFromQueue,
   onClearQueue,
   onLoadSamples,
   onExportSingle,
@@ -194,7 +196,7 @@ export function ImportView({
               Drop GIF stickers here
             </h2>
             <p className="mt-1 text-sm text-ink-muted max-w-xs mx-auto" style={{ textWrap: 'balance' }}>
-              Supports single or batch uploads · .gif, .webp, and .png
+              Single or batch uploads · .gif, .webp, .png · up to 50 MB each
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <button
@@ -246,14 +248,24 @@ export function ImportView({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedBatchStickers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={onRemoveSelectedFromQueue}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] px-3 py-1.5 text-xs font-semibold text-[#BE123C] hover:bg-[#FFE4E6] transition-colors whitespace-nowrap snap-focus"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Remove selected ({selectedBatchStickers.length})
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={onClearQueue}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:bg-[#EFEFEA] hover:text-ink transition-colors snap-focus"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:bg-[#EFEFEA] hover:text-ink transition-colors whitespace-nowrap snap-focus"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Clear queue
+                    Clear all
                   </button>
                 </div>
               </div>

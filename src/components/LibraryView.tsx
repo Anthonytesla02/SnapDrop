@@ -200,7 +200,7 @@ export function LibraryView({
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#BE123C] hover:bg-[#FFF1F2] snap-focus"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Delete
+              Delete selected ({selectedIds.length})
             </button>
           </div>
         </div>

@@ -76,7 +76,7 @@ export interface ApkConfig {
   packageName: string;
   versionName: string;
   minSdk: 24 | 26 | 28;
-  maxStickerSizeKb: 500 | 1000 | 2000;
+  maxStickerSizeKb: 500 | 1000 | 2000 | 5000 | 10000;
   targetFolderName: string;
   autoOpenSnapchat: boolean;
   includeShareReceiver: boolean;
@@ -104,7 +104,7 @@ export const DEFAULT_APK_CONFIG: ApkConfig = {
   packageName: 'com.snapdrop.stickerimporter',
   versionName: '1.0.0',
   minSdk: 26,
-  maxStickerSizeKb: 1000,
+  maxStickerSizeKb: 5000,
   targetFolderName: 'SnapDrop Stickers',
   autoOpenSnapchat: true,
   includeShareReceiver: true,
