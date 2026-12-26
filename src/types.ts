@@ -110,7 +110,7 @@ export const DEFAULT_APK_CONFIG: ApkConfig = {
   includeShareReceiver: true,
   convertStaticToPng: false,
   codemagicMode: 'debug',
-  codemagicInstance: 'linux_x2',
+  codemagicInstance: 'mac_mini_m2',
   codemagicNotifyEmail: '',
   includeReleaseSigning: false,
 };

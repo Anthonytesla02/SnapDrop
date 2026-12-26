@@ -198,9 +198,9 @@ export function ApkBuilderView({
                   }
                   className="w-full min-h-[40px] rounded-lg border border-line bg-canvas pl-2.5 pr-7 py-2 text-xs font-medium text-ink focus:border-ink focus:bg-surface focus:outline-none"
                 >
-                  <option value="linux_x2">Linux x2 (Fast)</option>
-                  <option value="linux_x4">Linux x4</option>
-                  <option value="mac_mini_m2">Mac mini M2</option>
+                  <option value="mac_mini_m2">Mac mini M2 (Free plan)</option>
+                  <option value="linux_x2">Linux x2 (Paid plan)</option>
+                  <option value="linux_x4">Linux x4 (Paid plan)</option>
                 </select>
               </div>
               <div>

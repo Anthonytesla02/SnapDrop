@@ -57,7 +57,7 @@ export function buildCodemagicYaml(config: ApkConfig): string {
     scripts:
       - name: Configure Android SDK location
         script: |
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
+          echo "sdk.dir=\${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > "$CM_BUILD_DIR/local.properties"
       - name: Ensure Gradle wrapper is available
         script: |
           if [ ! -f "./gradlew" ]; then
@@ -95,7 +95,7 @@ ${emailBlock}`
     scripts:
       - name: Configure Android SDK location
         script: |
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
+          echo "sdk.dir=\${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > "$CM_BUILD_DIR/local.properties"
       - name: Ensure Gradle wrapper is available
         script: |
           if [ ! -f "./gradlew" ]; then
