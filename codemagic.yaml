@@ -1,0 +1,80 @@
+# Codemagic CI/CD configuration for SnapDrop Android APK
+# Builds the native Kotlin + Jetpack Compose sticker importer inside ./android/
+workflows:
+  android-debug-apk:
+    name: SnapDrop Debug APK
+    max_build_duration: 30
+    instance_type: linux_x2
+    environment:
+      java: 17
+      vars:
+        PACKAGE_NAME: "com.snapdrop.stickerimporter"
+        GRADLE_VERSION: "8.7"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    scripts:
+      - name: Configure Android SDK location
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+      - name: Ensure Gradle wrapper is available
+        script: |
+          cd "$CM_BUILD_DIR/android"
+          if [ ! -f "./gradlew" ]; then
+            if command -v gradle >/dev/null 2>&1; then
+              gradle wrapper --gradle-version "$GRADLE_VERSION"
+            else
+              curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o /tmp/gradle.zip
+              unzip -q /tmp/gradle.zip -d /tmp
+              "/tmp/gradle-${GRADLE_VERSION}/bin/gradle" wrapper --gradle-version "$GRADLE_VERSION"
+              rm -f /tmp/gradle.zip
+            fi
+          fi
+          chmod +x ./gradlew
+      - name: Build Debug APK
+        script: |
+          cd "$CM_BUILD_DIR/android"
+          ./gradlew clean assembleDebug --stacktrace
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk
+
+  android-release-apk:
+    name: SnapDrop Release APK (Signed)
+    max_build_duration: 30
+    instance_type: linux_x2
+    environment:
+      java: 17
+      android_signing:
+        - snapdrop_keystore
+      vars:
+        PACKAGE_NAME: "com.snapdrop.stickerimporter"
+        GRADLE_VERSION: "8.7"
+    scripts:
+      - name: Configure Android SDK location
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+      - name: Ensure Gradle wrapper is available
+        script: |
+          cd "$CM_BUILD_DIR/android"
+          if [ ! -f "./gradlew" ]; then
+            if command -v gradle >/dev/null 2>&1; then
+              gradle wrapper --gradle-version "$GRADLE_VERSION"
+            else
+              curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o /tmp/gradle.zip
+              unzip -q /tmp/gradle.zip -d /tmp
+              "/tmp/gradle-${GRADLE_VERSION}/bin/gradle" wrapper --gradle-version "$GRADLE_VERSION"
+              rm -f /tmp/gradle.zip
+            fi
+          fi
+          chmod +x ./gradlew
+      - name: Build Signed Release APK
+        script: |
+          cd "$CM_BUILD_DIR/android"
+          ./gradlew clean assembleRelease --stacktrace
+    artifacts:
+      - android/app/build/outputs/apk/release/*.apk
+      - android/app/build/outputs/mapping/release/mapping.txt
